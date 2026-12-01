@@ -5,19 +5,19 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=uugamebooster
-PKG_VERSION:=14.12.2
+PKG_VERSION:=14.14.4
 PKG_RELEASE:=1
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION)-$(ARCH).tar.gz
 PKG_SOURCE_URL:=http://uurouter.gdl.netease.com/uuplugin/openwrt-$(ARCH)/v$(PKG_VERSION)/uu.tar.gz?
 ifeq ($(ARCH),aarch64)
-  PKG_HASH:=6929cc1e6b42268b54df46a715b2012778789226f1085c9f743dc1843af8eccb
+  PKG_HASH:=7e25af6a168ea73bb0e39b3634ba9c2825a9bd7f12e5708aa942961935d3d244
 else ifeq ($(ARCH),arm)
-  PKG_HASH:=df18cf7f04505e0d402742c1350096e9fa28748e982c758d6ca95ea77e2e3c13
+  PKG_HASH:=f15cd71a32e5066ac10d77948aa886ffe04009d7beb4333517b356ecf39d1f77
 else ifeq ($(ARCH),mipsel)
-  PKG_HASH:=bf5d5b3d0901292d32d33a3210f44f7096eeb0751175a22a0d12d0ec3c498dac
+  PKG_HASH:=3404fd1bddfcf96029b2270bbafd6514af6e7a6424ee180f11cddd3cc07e23d8
 else ifeq ($(ARCH),x86_64)
-  PKG_HASH:=10b0c96cdb3012de23bfbc20ed77cc37e9c4a1eb41ffb4f85ada6103583ab569
+  PKG_HASH:=e54c41e6c58b7f497aa562b78e28a1f8cb4157625a6cfdb6fbdb808da56cfbb7
 endif
 
 PKG_LICENSE:=Proprietary
