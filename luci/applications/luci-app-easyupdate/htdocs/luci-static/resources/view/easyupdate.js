@@ -184,8 +184,7 @@ return view.extend({
 		});
 
 		var m = new form.Map('easyupdate', _('Firmware Update'),
-			_('Check the latest firmware, adjust upgrade options, download with progress, verify integrity, and upgrade from this page.') + '<br /><br />' +
-			'<a href="' + FIRMWARE_REPO_URL + '" target="_blank" rel="noreferrer noopener">Powered by Fanx</a>');
+			_('Check the latest firmware, adjust upgrade options, download with progress, verify integrity, and upgrade from this page.'));
 
 		return m.render().then(L.bind(function(mapNode) {
 			mapNode.classList.add('easyupdate-map');
@@ -256,6 +255,11 @@ return view.extend({
 				E('h3', {}, _('Update Log')),
 				this.nodes.log
 			]));
+			mapNode.appendChild(E('p', {}, E('a', {
+				href: FIRMWARE_REPO_URL,
+				target: '_blank',
+				rel: 'noreferrer noopener'
+			}, 'Powered by Fanx')));
 
 		return mapNode;
 	}, this));
