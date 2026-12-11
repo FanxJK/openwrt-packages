@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - ".github/scripts/build_feed.py"
       - ".github/scripts/prepare_pages.py"
       - ".github/workflows/build_pakcage_x86_64.yml"
       - "luci/**"
@@ -24,11 +25,11 @@ on:
         default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ (github.event_name == 'push' || (inputs.publish && inputs.packages == '')) && 'pages' || github.run_id }}
 
 env:
   TZ: Asia/Shanghai
+  SDK_IMAGE: immortalwrt/sdk:x86_64-openwrt-25.12
 
 permissions:
   contents: read
@@ -38,6 +39,10 @@ jobs:
     name: Build x86_64-25.12
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      deployments: read
+      actions: read
     outputs:
       publish: ${{ steps.publish_gate.outputs.publish }}
 
@@ -70,7 +75,51 @@ jobs:
           APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
         run: test -n "$APK_SIGNING_KEY"
 
-      - name: Build packages
+      - name: Download the last published feed
+        id: baseline
+        if: steps.publish_gate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deployments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=100" \
+            --jq '.[] | [.id, .sha, .created_at] | @tsv')
+          while IFS=$'\t' read -r id sha deployed; do
+            [ -n "$id" ] || break
+            log_url=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" \
+              --jq '[.[] | select(.state == "success")][0].log_url // empty')
+            [ -n "$log_url" ] || continue
+            if [[ "$log_url" =~ /actions/runs/([0-9]+)/job/ ]]; then
+              run_id="${BASH_REMATCH[1]}"
+              artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts?name=immortalwrt-x86_64-25.12" \
+                --jq "[.artifacts[] | select(.expired == false and .workflow_run.head_sha == \"$sha\" and .created_at <= \"$deployed\")] | max_by(.created_at).id // empty")
+              if [ -n "$artifact" ]; then
+                gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "${RUNNER_TEMP}/published-feed.zip"
+                unzip -q "${RUNNER_TEMP}/published-feed.zip" -d "${RUNNER_TEMP}/published-feed"
+                echo "sha=$sha" >> "$GITHUB_OUTPUT"
+              fi
+            fi
+            break
+          done <<< "$deployments"
+
+      - name: Build complete feed
+        if: inputs.packages == ''
+        env:
+          BASELINE_SHA: ${{ steps.baseline.outputs.sha }}
+          PRIVATE_KEY: ${{ secrets.APK_SIGNING_KEY }}
+        run: |
+          artifacts="${RUNNER_TEMP}/sdk-artifacts"
+          baseline="${RUNNER_TEMP}/published-feed"
+          mkdir -p "$baseline"
+          sudo install -d -o 1000 -g 1000 "$artifacts"
+          docker pull "$SDK_IMAGE"
+          SDK_REF=$(docker image inspect "$SDK_IMAGE" --format '{{index .RepoDigests 0}}')
+          docker run --rm --entrypoint python3 --env PRIVATE_KEY --env BASELINE_SHA --env SDK_REF="$SDK_REF" \
+            -v "${GITHUB_WORKSPACE}:/feed:ro" -v "${baseline}:/baseline:ro" \
+            -v "${artifacts}:/artifacts" "$SDK_REF" /feed/.github/scripts/build_feed.py
+          cp -R "$artifacts/bin" .
+
+      - name: Build requested packages
+        if: inputs.packages != ''
         uses: openwrt/gh-action-sdk@main
         env:
           CONTAINER: immortalwrt/sdk
@@ -91,7 +140,7 @@ jobs:
             --entrypoint /bin/bash \
             -v "${feed_dir}:/repo:ro" \
             -v "${GITHUB_WORKSPACE}/keys/public-key.pem:/keys/public-key.pem:ro" \
-            sdk \
+            "$SDK_IMAGE" \
             -ec 'staging_dir/host/bin/apk --keys-dir /keys verify /repo/packages.adb'
 
       - name: Add public key
@@ -124,7 +173,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: immortalwrt-x86_64-25.12-logs
-          path: logs
+          path: |
+            logs
+            ${{ runner.temp }}/sdk-artifacts/logs
           if-no-files-found: ignore
           retention-days: 7
 
@@ -142,9 +193,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Configure Pages
-        uses: actions/configure-pages@v6
-
       - name: Deploy Pages
         id: deployment
         uses: actions/deploy-pages@v5
