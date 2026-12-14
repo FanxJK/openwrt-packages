@@ -20,21 +20,15 @@ function isServiceRunning(res) {
 	var service = res && res.uugamebooster;
 	var instances = service && service.instances;
 	var instanceNames = instances ? Object.keys(instances) : [];
-	var hasInstance = false;
 
 	for (var i = 0; i < instanceNames.length; i++) {
 		var instance = instances[instanceNames[i]];
-
-		if (instance && instance.running === false)
-			continue;
-
-		hasInstance = true;
 
 		if (!instance || instance.running !== false)
 			return true;
 	}
 
-	return hasInstance;
+	return false;
 }
 
 function renderStatus(running) {
@@ -49,21 +43,20 @@ function renderStatus(running) {
 	]);
 }
 
-function versionText(res) {
-	var output = [ res && res.stdout, res && res.stderr ].filter(function(value) {
+function commandOutput(res) {
+	return [ res && res.stdout, res && res.stderr ].filter(function(value) {
 		return value != null && String(value).trim().length > 0;
 	}).join('\n');
-	var match = output.match(/^version:\s*(\S+)/m);
+}
+
+function versionText(res) {
+	var match = commandOutput(res).match(/^version:\s*(\S+)/m);
 
 	return match ? match[1] : _('Unknown');
 }
 
-function latestVersionText(res) {
-	var output = [ res && res.stdout, res && res.stderr ].filter(function(value) {
-		return value != null && String(value).trim().length > 0;
-	}).join('\n').trim();
-
-	return output || _('Unknown');
+function outputText(res) {
+	return commandOutput(res).trim() || _('Unknown');
 }
 
 function updateStatus(node, running) {
@@ -95,7 +88,7 @@ return view.extend({
 		var statusNode = null;
 		var initialStatus = data[1] ? isServiceRunning(data[1]) : null;
 		var currentVersion = data[2] ? versionText(data[2]) : _('Unknown');
-		var latestVersion = data[3] ? latestVersionText(data[3]) : _('Unknown');
+		var latestVersion = data[3] ? outputText(data[3]) : _('Unknown');
 
 		var statusSection = m.section(form.TypedSection, 'uugamebooster');
 		statusSection.anonymous = true;
@@ -167,8 +160,8 @@ return view.extend({
 						L.resolveDefault(fs.exec(HELPER, [ 'log' ]), null),
 						L.resolveDefault(fs.exec(HELPER, [ 'status' ]), null)
 					]).then(function(data) {
-						var output = latestVersionText(data[0]);
-						var status = latestVersionText(data[1]);
+						var output = outputText(data[0]);
+						var status = outputText(data[1]);
 
 						logNode.textContent = output;
 						logNode.scrollTop = logNode.scrollHeight;

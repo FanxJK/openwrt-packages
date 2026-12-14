@@ -15,13 +15,7 @@ resolve_payload_path() {
 	local relative_path
 
 	case "$payload_file" in
-		'')
-			return 1
-		;;
-	esac
-
-	case "$payload_file" in
-		"$PAYLOAD_DIR")
+		''|"$PAYLOAD_DIR")
 			return 1
 		;;
 		"$PAYLOAD_DIR"/*)
@@ -67,7 +61,7 @@ find_default_payload() {
 
 resolve_payload_paths() {
 	local payload_files="$1"
-	local payload_file payload_path payload_paths="" count=0
+	local payload_file payload_path payload_paths=""
 
 	for payload_file in $payload_files; do
 		payload_path="$(resolve_payload_path "$payload_file")" || {
@@ -81,10 +75,9 @@ resolve_payload_paths() {
 		fi
 
 		payload_paths="${payload_paths}${payload_paths:+ }${payload_path}"
-		count=$((count + 1))
 	done
 
-	[ "$count" -gt 0 ] || return 1
+	[ -n "$payload_paths" ] || return 1
 	printf '%s\n' "$payload_paths"
 	return 0
 }

@@ -90,8 +90,9 @@ def main() -> None:
     else:
         changed, retained = previous
         selected = changed & packages.keys()
-        targets = [f"package/feeds/packages_ci/{Path(src).name}/compile" for src in sorted(selected)]
-        print(f"Building {', '.join(sorted(selected)) or 'no changed packages'}, retaining {len(retained)} APKs", flush=True)
+        ordered = sorted(selected)
+        targets = [f"package/feeds/packages_ci/{Path(src).name}/compile" for src in ordered]
+        print(f"Building {', '.join(ordered) or 'no changed packages'}, retaining {len(retained)} APKs", flush=True)
 
     expected = {name for src in selected for name in packages[src]}
     Path(".config").write_text(

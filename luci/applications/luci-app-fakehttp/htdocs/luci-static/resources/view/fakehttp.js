@@ -48,10 +48,6 @@ function hasListValue(config, option, sectionId) {
 	return normalizeList(getOptionValue(config, option, sectionId)).length > 0;
 }
 
-function currentListValue(config, option, sectionId) {
-	return normalizeList(getOptionValue(config, option, sectionId));
-}
-
 function inferMode(config, sectionId, fallbackMode) {
 	var configuredMode = normalizeValue(uci.get(config, sectionId, 'mode'));
 
@@ -186,7 +182,7 @@ return view.extend({
 			if (currentMode(sectionId) !== 'host')
 				return true;
 
-			if (currentListValue('fakehttp', oHost, sectionId).length > 0 || hasListValue('fakehttp', oHttpsHost, sectionId))
+			if (hasListValue('fakehttp', oHost, sectionId) || hasListValue('fakehttp', oHttpsHost, sectionId))
 				return true;
 
 			return '主机名模式下至少需要填写一个 -h 或 -e';
@@ -201,7 +197,7 @@ return view.extend({
 			if (currentMode(sectionId) !== 'host')
 				return true;
 
-			if (currentListValue('fakehttp', oHttpsHost, sectionId).length > 0 || hasListValue('fakehttp', oHost, sectionId))
+			if (hasListValue('fakehttp', oHttpsHost, sectionId) || hasListValue('fakehttp', oHost, sectionId))
 				return true;
 
 			return '主机名模式下至少需要填写一个 -h 或 -e';
