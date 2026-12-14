@@ -1,0 +1,13 @@
+#!/bin/sh
+
+for service in fakehttp fakesip; do
+	uci -q get "ucitrack.@$service[-1].init" | grep -qx "$service" && continue
+	uci -q batch <<-EOF || exit 1
+		add ucitrack $service
+		set ucitrack.@$service[-1].init=$service
+		commit ucitrack
+	EOF
+done
+
+rm -f /tmp/luci-indexcache
+exit 0

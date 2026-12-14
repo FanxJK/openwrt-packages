@@ -1,0 +1,45 @@
+{
+  "luci-app-fakeflow": {
+    "description": "Manage FakeFlow settings and payload files",
+    "read": {
+      "cgi-io": [ "download" ],
+      "uci": [
+        "fakehttp",
+        "fakesip"
+      ],
+      "ubus": {
+        "service": [
+          "list"
+        ]
+      },
+      "file": {
+        "/etc/fakehttp/payloads": [
+          "list"
+        ],
+        "/etc/fakehttp/payloads/*": [
+          "read"
+        ],
+        "/etc/fakesip/payloads": [
+          "list"
+        ],
+        "/etc/fakesip/payloads/*": [
+          "read"
+        ]
+      }
+    },
+    "write": {
+      "uci": [
+        "fakehttp",
+        "fakesip"
+      ],
+      "file": {
+        "/etc/fakehttp/payloads/*": [
+          "write"
+        ],
+        "/etc/fakesip/payloads/*": [
+          "write"
+        ]
+      }
+    }
+  }
+}
