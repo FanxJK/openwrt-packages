@@ -24,24 +24,24 @@ async function getServiceStatus(config) {
 
 function renderStatus(name, running, initial) {
 	if (running == null)
-		return E('em', {}, initial ? _('Collecting data...') : name + ' ' + _('Status query failed'));
+		return initial ? _('Collecting data...') : name + ' - ' + _('Status query failed');
 
-	return E('em', {}, [
-		E('b', {}, [
-			E('span', { style: 'color: ' + (running ? 'green' : 'red') },
-				name + ' ' + (running ? _('RUNNING') : _('NOT RUNNING')))
-		])
-	]);
+	return E('span', { style: 'color:' + (running ? 'green' : 'red') + ';font-weight:bold' },
+		name + ' - ' + (running ? _('RUNNING') : _('NOT RUNNING')));
 }
 
 function updateStatus(node, name, running) {
 	if (!node)
 		return;
 
+	var status = renderStatus(name, running);
 	while (node.firstChild)
 		node.removeChild(node.firstChild);
 
-	node.appendChild(renderStatus(name, running));
+	if (typeof status === 'string')
+		node.appendChild(document.createTextNode(status));
+	else
+		node.appendChild(status);
 }
 
 function normalizePayloadSelection(value, payloadDir) {
@@ -106,15 +106,11 @@ return view.extend({
 
 		var statusNode = null;
 		var running = data[1];
-		var statusSection = m.section(form.TypedSection, config);
+		var statusSection = m.section(form.NamedSection, '_status');
 		statusSection.anonymous = true;
-		statusSection.addremove = false;
-		statusSection.template = 'cbi/nullsection';
-
-		var status = statusSection.option(form.DummyValue, '_status');
-		status.render = function() {
-			statusNode = E('p', { style: 'margin: 10px; font-size: 16px;' }, renderStatus(name, running, !statusNode));
-			return E('fieldset', { 'class': 'cbi-section' }, statusNode);
+		statusSection.render = function() {
+			statusNode = E('div', { id: 'service_status' }, renderStatus(name, running, !statusNode));
+			return E('div', { 'class': 'cbi-section' }, statusNode);
 		};
 
 		var s = m.section(form.NamedSection, 'main', config);

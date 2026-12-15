@@ -8,6 +8,20 @@
 'require ui';
 
 var HELPER = '/usr/bin/uugamebooster-update';
+var DOWNLOAD_URL = 'https://adl.netease.com/d/g/uu/c/uu_router?from=qr';
+var GUIDE_STYLE = [
+	'.uu-guide { margin: 0 0 1rem; padding: 0; color: inherit; background: var(--background-color-high, var(--s1, transparent)); border: 1px solid var(--border-color-medium, var(--line, rgba(128, 128, 128, .35))); border-radius: var(--r-lg, 4px); box-shadow: var(--v-shadow, none); }',
+	'.uu-guide > summary { cursor: pointer; padding: .75rem 1.25rem; font-weight: 600; color: inherit; }',
+	'.uu-guide[open] > summary { border-bottom: 1px solid var(--border-color-medium, var(--line, rgba(128, 128, 128, .35))); }',
+	'.uu-guide-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.25rem; padding: 1rem 1.25rem; }',
+	'.uu-guide-qr { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; gap: .5rem; max-width: 100%; }',
+	'.uu-guide-qr-image { display: block; width: 128px; height: 128px; max-width: none; background: #fff; }',
+	'.uu-guide-download { font-size: .75rem; line-height: 1.4; text-align: center; }',
+	'.uu-guide-steps { flex: 1 1 16rem; min-width: 0; margin: 0; padding-left: 1.5rem; list-style: decimal outside; }',
+	'.uu-guide-steps > li { margin: 0 0 .5rem; padding-left: .25rem; color: inherit; line-height: 1.5; }',
+	'.uu-guide-steps > li:last-child { margin-bottom: 0; }',
+	'@media (max-width: 600px) { .uu-guide-body { flex-direction: column; } .uu-guide-qr { align-self: center; } .uu-guide-steps { flex: 0 0 auto; width: 100%; } }'
+].join('\n');
 
 var callServiceList = rpc.declare({
 	object: 'service',
@@ -33,14 +47,10 @@ function isServiceRunning(res) {
 
 function renderStatus(running) {
 	if (running == null)
-		return E('em', {}, _('Collecting data...'));
+		return _('Collecting data...');
 
-	return E('em', {}, [
-		E('b', {}, [
-			E('span', { style: 'color: ' + (running ? 'green' : 'red') },
-				'UU Game Booster ' + (running ? _('RUNNING') : _('NOT RUNNING')))
-		])
-	]);
+	return E('span', { style: 'color:' + (running ? 'green' : 'red') + ';font-weight:bold' },
+		_('UU Game Booster') + ' - ' + (running ? _('RUNNING') : _('NOT RUNNING')));
 }
 
 function commandOutput(res) {
@@ -63,10 +73,14 @@ function updateStatus(node, running) {
 	if (!node)
 		return;
 
+	var status = renderStatus(running);
 	while (node.firstChild)
 		node.removeChild(node.firstChild);
 
-	node.appendChild(renderStatus(running));
+	if (typeof status === 'string')
+		node.appendChild(document.createTextNode(status));
+	else
+		node.appendChild(status);
 }
 
 function updateAvailable(currentVersion, latestVersion) {
@@ -84,20 +98,16 @@ return view.extend({
 	},
 
 	render: function(data) {
-		var m = new form.Map('uugamebooster', _('UU Game Accelerator'), _('A Paid Game Acceleration service'));
+		var m = new form.Map('uugamebooster', _('UU Game Accelerator'), _('Provides network acceleration services for game consoles; paid service required.'));
 		var statusNode = null;
 		var initialStatus = data[1] ? isServiceRunning(data[1]) : null;
 		var currentVersion = data[2] ? versionText(data[2]) : _('Unknown');
 		var latestVersion = data[3] ? outputText(data[3]) : _('Unknown');
 
-		var statusSection = m.section(form.TypedSection, 'uugamebooster');
+		var statusSection = m.section(form.NamedSection, '_status');
 		statusSection.anonymous = true;
-		statusSection.addremove = false;
-		statusSection.template = 'cbi/nullsection';
-
-		var status = statusSection.option(form.DummyValue, '_status');
-		status.render = function() {
-			statusNode = E('p', { style: 'margin: 10px; font-size: 16px;' }, renderStatus(initialStatus));
+		statusSection.render = function() {
+			statusNode = E('div', { id: 'service_status' }, renderStatus(initialStatus));
 
 			poll.add(function() {
 				return L.resolveDefault(callServiceList('uugamebooster'), null).then(function(res) {
@@ -105,7 +115,7 @@ return view.extend({
 				});
 			}, 3);
 
-			return E('fieldset', { 'class': 'cbi-section' }, statusNode);
+			return E('div', { 'class': 'cbi-section' }, statusNode);
 		};
 
 		var s = m.section(form.NamedSection, 'config', 'uugamebooster');
@@ -204,20 +214,50 @@ return view.extend({
 			update.remove = function() {};
 		}
 
-		var qrSection = m.section(form.TypedSection, 'uugamebooster');
-		qrSection.anonymous = true;
-		qrSection.addremove = false;
-		qrSection.template = 'cbi/nullsection';
+		var guideSection = m.section(form.TypedSection, 'uugamebooster');
+		guideSection.anonymous = true;
+		guideSection.addremove = false;
+		guideSection.template = 'cbi/nullsection';
 
-		var qr = qrSection.option(form.DummyValue, '_qcode');
-		qr.render = function() {
-			return E('fieldset', { 'class': 'cbi-section' }, [
-				E('p', { id: 'uugamebooster_qcode' }, [
-					E('img', { src: '/uugamebooster/uuios.png', height: '300', alt: 'iOS' }),
-					E('img', { src: '/uugamebooster/uuandriod.png', height: '300', alt: 'Android' })
+		var guide = guideSection.option(form.DummyValue, '_guide');
+		guide.render = function() {
+			return E('div', {}, [
+				E('style', {}, GUIDE_STYLE),
+				E('details', { 'class': 'uu-guide' }, [
+					E('summary', {}, _('User Guide')),
+					E('div', { 'class': 'uu-guide-body' }, [
+						E('div', { 'class': 'uu-guide-qr' }, [
+							E('a', {
+								href: DOWNLOAD_URL,
+								target: '_blank',
+								rel: 'noopener noreferrer'
+							}, [
+								E('img', {
+									'class': 'uu-guide-qr-image',
+									src: '/uugamebooster/uu_router_qr.png',
+									width: '128',
+									height: '128',
+									alt: _('QR code for the UU Console Accelerator App download')
+								})
+							]),
+							E('a', {
+								'class': 'uu-guide-download',
+								href: DOWNLOAD_URL,
+								target: '_blank',
+								rel: 'noopener noreferrer'
+							}, _('Download App'))
+						]),
+						E('ol', { 'class': 'uu-guide-steps' }, [
+							E('li', {}, _('Download the UU Console Accelerator App')),
+							E('li', {}, _("Connect your phone to the router's Wi-Fi, then add the device in the App and bind the router")),
+							E('li', {}, _('Select the game console to enable acceleration'))
+						])
+					])
 				])
 			]);
 		};
+		guide.write = function() {};
+		guide.remove = function() {};
 
 		return m.render();
 	}

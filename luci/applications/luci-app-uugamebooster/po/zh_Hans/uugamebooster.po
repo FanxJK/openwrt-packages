@@ -7,8 +7,26 @@ msgstr "UU 游戏加速器"
 msgid "UU Game Accelerator"
 msgstr "UU 游戏加速器"
 
-msgid "A Paid Game Acceleration service"
-msgstr "一个付费主机游戏加速器 (开启服务后，使用手机 APP 绑定路由器并指定加速主机)"
+msgid "Provides network acceleration services for game consoles; paid service required."
+msgstr "为游戏主机提供网络加速服务，需付费使用。"
+
+msgid "User Guide"
+msgstr "使用指南"
+
+msgid "Download the UU Console Accelerator App"
+msgstr "下载 UU 主机加速 App"
+
+msgid "Download App"
+msgstr "下载 App"
+
+msgid "Connect your phone to the router's Wi-Fi, then add the device in the App and bind the router"
+msgstr "手机连接路由器 Wi-Fi，在 App 中添加设备并绑定路由器"
+
+msgid "Select the game console to enable acceleration"
+msgstr "选择游戏主机开启加速"
+
+msgid "QR code for the UU Console Accelerator App download"
+msgstr "UU 主机加速 App 下载二维码"
 
 msgid "RUNNING"
 msgstr "运行中"
