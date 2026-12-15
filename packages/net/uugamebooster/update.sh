@@ -29,4 +29,4 @@ for ARCH in aarch64 arm mipsel x86_64; do
     rm -f "$TARBALL"
 done
 
-sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=$VERSION/" "$CURDIR/Makefile"
+sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=$VERSION/; s/^PKG_RELEASE:=.*/PKG_RELEASE:=1/" "$CURDIR/Makefile"
