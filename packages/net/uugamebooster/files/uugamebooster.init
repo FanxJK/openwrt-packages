@@ -9,24 +9,25 @@ PROG="/usr/bin/uugamebooster"
 
 UU_CONF="/usr/share/uugamebooster/uu.conf"
 
-OPENCLASH_LIST="/etc/openclash/custom/openclash_custom_localnetwork_ipv4.list"
+RUN_DIR="/var/run/uugamebooster"
 
-update_openclash() {
-	[ -f "$OPENCLASH_LIST" ] || return 0
-	if [ "$1" -eq 1 ] && [ -n "$(tail -c 1 "$OPENCLASH_LIST")" ]; then
-		printf '\n' >> "$OPENCLASH_LIST" || return 1
-	fi
-	sed -i '/# UU Game Booster Start/,/# UU Game Booster End/d' "$OPENCLASH_LIST" || return 1
-	[ "$1" -eq 1 ] || return 0
-	cat >> "$OPENCLASH_LIST" <<'EOF'
-# UU Game Booster Start
-163.163.0.0/24
-163.163.127.0/24
-163.163.163.0/24
-163.163.192.0/24
-163.163.193.0/24
-164.164.164.0/24
-# UU Game Booster End
+write_bypass() {
+	mkdir -p "$RUN_DIR" || return 1
+	cat > "$RUN_DIR/bypass.nft" <<'EOF'
+define uu_nets = {
+	163.163.0.0/24,
+	163.163.127.0/24,
+	163.163.163.0/24,
+	163.163.192.0/24,
+	163.163.193.0/24,
+	164.164.164.0/24
+}
+
+add chain inet fw4 nat_output { type nat hook output priority -1; }
+add rule inet fw4 dstnat ip protocol tcp ip daddr $uu_nets return
+add rule inet fw4 nat_output ip protocol tcp ip daddr $uu_nets return
+add rule inet fw4 mangle_prerouting ip daddr $uu_nets return
+add rule inet fw4 mangle_output ip daddr $uu_nets return
 EOF
 }
 
@@ -72,7 +73,7 @@ start_service() {
 		stop_service
 		return
 	fi
-	update_openclash 1 || return 1
+	write_bypass || return 1
 	install_dns_filter ||
 		logger -t "$CONF" "DNS reply filtering disabled because nftables could not load the bridge table"
 
@@ -101,7 +102,7 @@ start_service() {
 
 stop_service() {
 	nft destroy table bridge uugamebooster_dns 2>/dev/null || :
-	update_openclash 0
+	rm -f "$RUN_DIR/bypass.nft"
 }
 
 service_triggers() {
